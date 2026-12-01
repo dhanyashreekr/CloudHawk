@@ -1,4 +1,4 @@
-export type ServiceStatus = "healthy" | "warning" | "critical";
+export type ServiceStatus = "healthy" | "warning" | "critical" | "unknown";
 
 export interface HealthResponse {
   status: string;
@@ -37,4 +37,30 @@ export interface DemoOverview {
   };
   services: DemoService[];
   series: { time: string; cpu: number; memory: number; response_ms: number }[];
+}
+
+export interface Metric {
+  id: number;
+  service_id: number;
+  timestamp: string;
+  cpu_usage: number;
+  memory_usage: number;
+  network_in: number;
+  network_out: number;
+  disk_usage: number | null;
+  response_time: number | null;
+  error_rate: number;
+}
+
+export interface Service {
+  id: number;
+  service_name: string;
+  container_id: string | null;
+  service_type: string;
+  status: ServiceStatus;
+  created_at: string;
+  updated_at: string;
+  last_health_check: string | null;
+  meta: Record<string, unknown>;
+  latest_metric: Metric | null;
 }

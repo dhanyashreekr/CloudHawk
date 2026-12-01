@@ -16,7 +16,7 @@ export const NAV = [
 export default function AppLayout() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
-  const title = NAV.find((n) => n.to === pathname)?.label ?? "CloudHawk";
+  const title = NAV.find((n) => n.to === "/" ? pathname === "/" : pathname.startsWith(n.to))?.label ?? "CloudHawk";
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[240px_1fr]">
@@ -41,7 +41,7 @@ export default function AppLayout() {
         <nav className="mt-8 space-y-1">
           {NAV.map(({ to, label, icon: Icon }) => (
             <NavLink
-              key={to} to={to} end onClick={() => setOpen(false)}
+              key={to} to={to} end={to === "/"} onClick={() => setOpen(false)}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
                   isActive ? "bg-panel text-ink" : "text-mute hover:bg-panel/60 hover:text-ink"
@@ -57,7 +57,7 @@ export default function AppLayout() {
           ))}
         </nav>
         <p className="absolute bottom-4 left-4 flex items-center gap-2 text-xs text-mute">
-          <Activity size={12} aria-hidden /> Milestone 1 skeleton
+          <Activity size={12} aria-hidden /> Milestone 2: data layer
         </p>
       </aside>
 

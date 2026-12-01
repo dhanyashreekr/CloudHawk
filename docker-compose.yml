@@ -23,6 +23,7 @@ services:
     environment:
       APP_ENV: ${APP_ENV:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cloudhawk}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-cloudhawk}
     depends_on:

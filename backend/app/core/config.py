@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     app_env: str = "development"
     log_level: str = "INFO"
     database_url: str = "sqlite:///./cloudhawk_dev.db"
+    seed_demo_data: bool = False
     cors_origins: str = "http://localhost:3000,http://localhost:5173"
 
     @property

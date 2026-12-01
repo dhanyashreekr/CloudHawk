@@ -43,7 +43,7 @@ def demo_overview() -> dict:
     counts = {k: sum(1 for s in services if s["status"] == k) for k in ("healthy", "warning", "critical")}
     return {
         "data_source": "initial-demo",
-        "notice": "Generated demo data. Real metrics arrive in Milestone 2-3.",
+        "notice": "Generated demo data. Stored (simulated) services are on the Infrastructure page.",
         "summary": {
             "total_services": len(services),
             **counts,

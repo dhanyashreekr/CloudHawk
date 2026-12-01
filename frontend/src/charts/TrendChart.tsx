@@ -25,7 +25,7 @@ export default function TrendChart({ title, data, lines, unit }: Props) {
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ left: -16, right: 8, top: 4 }}>
             <CartesianGrid stroke="#25304B" vertical={false} />
-            <XAxis dataKey="time" stroke="#8893B0" fontSize={11} tickLine={false} interval={5} />
+            <XAxis dataKey="time" stroke="#8893B0" fontSize={11} tickLine={false} minTickGap={48} />
             <YAxis stroke="#8893B0" fontSize={11} tickLine={false} axisLine={false} unit={unit} />
             <Tooltip
               contentStyle={{ background: "#0D1322", border: "1px solid #25304B", borderRadius: 8 }}

@@ -1,6 +1,8 @@
 import { Route, Routes } from "react-router-dom";
 import AppLayout from "./layouts/AppLayout";
 import Overview from "./pages/Overview";
+import Infrastructure from "./pages/Infrastructure";
+import ServiceDetail from "./pages/ServiceDetail";
 import ComingSoon from "./pages/ComingSoon";
 
 export default function App() {
@@ -8,7 +10,8 @@ export default function App() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route index element={<Overview />} />
-        <Route path="infrastructure" element={<ComingSoon title="Infrastructure" milestone="Milestone 2-3" />} />
+        <Route path="infrastructure" element={<Infrastructure />} />
+        <Route path="infrastructure/:serviceId" element={<ServiceDetail />} />
         <Route path="predictions" element={<ComingSoon title="AI Predictions" milestone="Milestone 4" />} />
         <Route path="incidents" element={<ComingSoon title="Incidents" milestone="Milestone 5-6" />} />
         <Route path="self-healing" element={<ComingSoon title="Self-Healing" milestone="Milestone 5-6" />} />
