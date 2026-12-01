@@ -1,0 +1,11 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { @apply bg-bg text-ink font-sans antialiased; font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid #5B8CFF; outline-offset: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
