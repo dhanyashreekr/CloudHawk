@@ -151,8 +151,9 @@ frontend/src/  components, pages, layouts, hooks, services, types, utils, charts
 - Only the two demo services are monitored by default; more targets can be added through `MONITORED_TARGETS` and the Prometheus config.
 - No browser-level (Playwright) tests.
 
-## Team contributions
 
-| Name | USN | Contribution |
-|---|---|---|
-| _to be filled in by the team_ | | |
+## Author
+
+| Name | USN | Role & Contributions |
+| :--- | :--- | :--- |
+| **Dhanyashree K R** | `1BG24CS047` | End-to-end architecture, FastAPI backend, ML anomaly & failure-risk prediction engine, self-healing recovery agent, React TypeScript dashboard, Prometheus/Grafana monitoring, Docker Compose orchestration, and documentation. |
