@@ -5,6 +5,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY alembic.ini ./
+# Train both models on synthetic data at build time so the API starts instantly.
+RUN python -m app.ml --out /srv/models
 COPY migrations ./migrations
 RUN useradd --create-home appuser
 USER appuser

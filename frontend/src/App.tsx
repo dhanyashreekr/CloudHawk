@@ -3,6 +3,11 @@ import AppLayout from "./layouts/AppLayout";
 import Overview from "./pages/Overview";
 import Infrastructure from "./pages/Infrastructure";
 import ServiceDetail from "./pages/ServiceDetail";
+import Predictions from "./pages/Predictions";
+import Incidents from "./pages/Incidents";
+import SelfHealing from "./pages/SelfHealing";
+import Metrics from "./pages/Metrics";
+import Settings from "./pages/Settings";
 import ComingSoon from "./pages/ComingSoon";
 
 export default function App() {
@@ -12,11 +17,11 @@ export default function App() {
         <Route index element={<Overview />} />
         <Route path="infrastructure" element={<Infrastructure />} />
         <Route path="infrastructure/:serviceId" element={<ServiceDetail />} />
-        <Route path="predictions" element={<ComingSoon title="AI Predictions" milestone="Milestone 4" />} />
-        <Route path="incidents" element={<ComingSoon title="Incidents" milestone="Milestone 5-6" />} />
-        <Route path="self-healing" element={<ComingSoon title="Self-Healing" milestone="Milestone 5-6" />} />
-        <Route path="metrics" element={<ComingSoon title="Metrics" milestone="Milestone 3-6" />} />
-        <Route path="settings" element={<ComingSoon title="Settings" milestone="Milestone 6" />} />
+        <Route path="predictions" element={<Predictions />} />
+        <Route path="incidents" element={<Incidents />} />
+        <Route path="self-healing" element={<SelfHealing />} />
+        <Route path="metrics" element={<Metrics />} />
+        <Route path="settings" element={<Settings />} />
         <Route path="*" element={<ComingSoon title="Page not found" milestone="no milestone" />} />
       </Route>
     </Routes>

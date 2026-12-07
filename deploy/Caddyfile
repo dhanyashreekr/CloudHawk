@@ -1,0 +1,13 @@
+# HTTPS + password in front of the dashboard (used by docker-compose.aws.yml).
+# Caddy gets and renews a Let's Encrypt certificate for CLOUDHAWK_DOMAIN automatically,
+# so the domain's DNS record must already point at this server and ports 80/443 must be open.
+{$CLOUDHAWK_DOMAIN} {
+	encode gzip
+
+	basic_auth {
+		{$CLOUDHAWK_BASIC_USER} {$CLOUDHAWK_BASIC_HASH}
+	}
+
+	# The dashboard (React, nginx) and, through it, /api and the /api/v1/ws WebSocket.
+	reverse_proxy frontend:80
+}

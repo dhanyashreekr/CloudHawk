@@ -1,0 +1,35 @@
+# Optional override for a PUBLIC deployment on one EC2 instance (Milestone 10).
+#   docker compose -f docker-compose.yml -f docker-compose.aws.yml up --build -d
+#
+# Adds Caddy (HTTPS + username/password) in front of the dashboard. Everything else stays bound to
+# 127.0.0.1 exactly as in the base file, so the ONLY public ports are 80 and 443, and every request
+# must pass the password. Grafana, Prometheus and the API are reached through an SSH/SSM tunnel.
+# Required in .env: CLOUDHAWK_DOMAIN, CLOUDHAWK_BASIC_USER, CLOUDHAWK_BASIC_HASH (single-quoted), CORS_ORIGINS=https://<domain>
+# Not tested against a real AWS account from the development sandbox.
+services:
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    environment:
+      CLOUDHAWK_DOMAIN: ${CLOUDHAWK_DOMAIN:?Set CLOUDHAWK_DOMAIN in .env}
+      CLOUDHAWK_BASIC_USER: ${CLOUDHAWK_BASIC_USER:?Set CLOUDHAWK_BASIC_USER in .env}
+      CLOUDHAWK_BASIC_HASH: ${CLOUDHAWK_BASIC_HASH:?Set CLOUDHAWK_BASIC_HASH in .env (see docs/aws-deployment.md)}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      frontend:
+        condition: service_started
+    networks: [cloudhawk]
+
+  backend:
+    environment:
+      APP_ENV: production
+
+volumes:
+  caddy_data:
+  caddy_config:

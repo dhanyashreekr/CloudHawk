@@ -40,10 +40,31 @@ def latest(db: Session = Depends(get_db)):
     return out
 
 
+def _downsample(rows: list[Metric], max_points: int) -> list[Metric]:
+    """Average consecutive rows into at most max_points buckets (keeps long ranges fast to draw)."""
+    if len(rows) <= max_points:
+        return rows
+    size = -(-len(rows) // max_points)
+    out = []
+    for i in range(0, len(rows), size):
+        chunk = rows[i:i + size]
+        avg = lambda vals: (sum(vals) / len(vals)) if vals else None
+        out.append(Metric(
+            id=chunk[0].id, service_id=chunk[0].service_id, timestamp=chunk[len(chunk) // 2].timestamp,
+            cpu_usage=avg([r.cpu_usage for r in chunk]), memory_usage=avg([r.memory_usage for r in chunk]),
+            network_in=avg([r.network_in for r in chunk]), network_out=avg([r.network_out for r in chunk]),
+            disk_usage=avg([r.disk_usage for r in chunk if r.disk_usage is not None]),
+            response_time=avg([r.response_time for r in chunk if r.response_time is not None]),
+            error_rate=avg([r.error_rate for r in chunk])))
+    return out
+
+
 @router.get("/history", response_model=list[MetricOut])
-def history(service_id: int, minutes: int = Query(60, ge=1, le=1440), db: Session = Depends(get_db)):
+def history(service_id: int, minutes: int = Query(60, ge=1, le=1440), max_points: int | None = Query(None, ge=10, le=2000),
+            db: Session = Depends(get_db)):
     if not db.get(Service, service_id):
         raise HTTPException(404, f"Service {service_id} not found")
     since = datetime.now(timezone.utc) - timedelta(minutes=minutes)
-    return db.scalars(select(Metric).where(Metric.service_id == service_id, Metric.timestamp >= since)
-                      .order_by(Metric.timestamp)).all()
+    rows = list(db.scalars(select(Metric).where(Metric.service_id == service_id, Metric.timestamp >= since)
+                           .order_by(Metric.timestamp)).all())
+    return _downsample(rows, max_points) if max_points else rows

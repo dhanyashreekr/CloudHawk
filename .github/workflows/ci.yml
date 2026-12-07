@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip, cache-dependency-path: backend/requirements.txt }
+      - run: pip install -r requirements.txt pytest-cov
+      - run: python -m pytest -q --cov=app --cov-report=term-missing
+
+  demo-workload:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: demo-workload } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip, cache-dependency-path: demo-workload/requirements.txt }
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+
+  recovery-agent:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: recovery-agent } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip, cache-dependency-path: recovery-agent/requirements.txt }
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund      # switch to `npm ci` once package-lock.json has been regenerated and committed
+      - run: npm test
+      - run: npm run build
+
+  compose-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose config -q
+
+  smoke:
+    # Full stack on the runner: build everything, wait, run the end-to-end checks incl. the failure drill.
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    needs: [backend, demo-workload, recovery-agent, frontend, compose-config]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose up --build -d
+      - run: python3 scripts/smoke_test.py --simulate
+      - if: failure()
+        run: docker compose ps && docker compose logs --tail=150
+      - if: always()
+        run: docker compose down

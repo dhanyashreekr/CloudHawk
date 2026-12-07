@@ -1,7 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { Activity, Brain, Gauge, LayoutDashboard, Menu, Server, Settings, TriangleAlert, Wrench, X } from "lucide-react";
+import { Activity, BarChart3, Brain, Gauge, LayoutDashboard, Menu, Server, Settings, TriangleAlert, Wrench, X } from "lucide-react";
 import ConnectionBadge from "../components/ConnectionBadge";
+import LiveBadge from "../components/LiveBadge";
+import { startLive } from "../services/live";
+import { useNotifications } from "../hooks/useNotifications";
 
 export const NAV = [
   { to: "/", label: "Overview", icon: LayoutDashboard },
@@ -14,6 +18,9 @@ export const NAV = [
 ];
 
 export default function AppLayout() {
+  useNotifications();
+  const queryClient = useQueryClient();
+  useEffect(() => startLive(queryClient), [queryClient]);   // WebSocket live updates (reconnects by itself)
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const title = NAV.find((n) => n.to === "/" ? pathname === "/" : pathname.startsWith(n.to))?.label ?? "CloudHawk";
@@ -55,9 +62,13 @@ export default function AppLayout() {
               )}
             </NavLink>
           ))}
+          <a href={`${window.location.protocol}//${window.location.hostname}:3001`} target="_blank" rel="noreferrer"
+            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-mute transition-colors hover:bg-panel/60 hover:text-ink">
+            <BarChart3 size={17} aria-hidden /> Grafana <span className="text-xs">↗</span>
+          </a>
         </nav>
         <p className="absolute bottom-4 left-4 flex items-center gap-2 text-xs text-mute">
-          <Activity size={12} aria-hidden /> Milestone 2: data layer
+          <Activity size={12} aria-hidden /> CloudHawk v1.0
         </p>
       </aside>
 
@@ -67,7 +78,7 @@ export default function AppLayout() {
             <button className="lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Menu /></button>
             <h1 className="text-lg font-semibold">{title}</h1>
           </div>
-          <ConnectionBadge />
+          <div className="flex flex-wrap items-center justify-end gap-2"><LiveBadge /><ConnectionBadge /></div>
         </header>
         <main className="p-5"><Outlet /></main>
       </div>

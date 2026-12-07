@@ -2,7 +2,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 
 interface Props {
   title: string;
-  data: Record<string, number | string>[];
+  data: Record<string, number | string | null>[];
   lines: { key: string; label: string; color: string }[];
   unit: string;
 }

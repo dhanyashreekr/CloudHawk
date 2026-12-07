@@ -11,10 +11,9 @@ def test_readiness_checks_database(client):
     assert r.json()["database"] == "ok"
 
 
-def test_demo_overview_is_labelled_as_demo(client):
-    r = client.get("/api/v1/overview/demo")
-    body = r.json()
-    assert body["data_source"] == "initial-demo"
-    assert len(body["series"]) == 30
-    s = body["summary"]
-    assert s["healthy"] + s["warning"] + s["critical"] == s["total_services"]
+def test_overview_summary_empty_state(client):
+    body = client.get("/api/v1/overview/summary").json()
+    assert body["summary"]["total_services"] == 0 and body["summary"]["health_score"] is None
+    assert body["series"] == [] and body["recent_incidents"] == []
+    assert client.get("/api/v1/overview/activity").json() == []
+    assert client.get("/api/v1/overview/demo").status_code == 404          # generated demo data is gone

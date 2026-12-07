@@ -25,6 +25,9 @@ class ServiceOut(BaseModel):
     last_health_check: datetime | None
     meta: dict
     latest_metric: MetricOut | None = None
+    latest_risk_score: float | None = None
+    latest_risk_level: str | None = None
+    anomaly_detected: bool | None = None
 
 
 class ServiceHealth(BaseModel):

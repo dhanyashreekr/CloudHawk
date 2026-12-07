@@ -4,7 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database.session import get_db
-from app.models import Metric, Service
+from app.models import Metric, Prediction, Service
 from app.schemas.metric import MetricOut
 from app.schemas.service import ServiceCreate, ServiceHealth, ServiceOut
 from app.services import registry
@@ -16,6 +16,9 @@ def _out(db: Session, svc: Service) -> ServiceOut:
     out = ServiceOut.model_validate(svc)
     m = registry.latest_metric(db, svc.id)
     out.latest_metric = MetricOut.model_validate(m) if m else None
+    p = db.scalars(select(Prediction).where(Prediction.service_id == svc.id).order_by(Prediction.timestamp.desc()).limit(1)).first()
+    if p:
+        out.latest_risk_score, out.latest_risk_level, out.anomaly_detected = p.risk_score, p.risk_level, p.anomaly_detected
     return out
 
 

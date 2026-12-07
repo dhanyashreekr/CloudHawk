@@ -17,20 +17,134 @@ services:
       retries: 10
     networks: [cloudhawk]
 
+  # ---- monitored demo services (resource-limited; fault injection stays inside these containers) ----
+  demo-workload:
+    build: ./demo-workload
+    container_name: cloudhawk-demo-workload
+    restart: unless-stopped
+    labels:
+      cloudhawk.managed: "true"
+    environment:
+      SERVICE_NAME: demo-workload
+      ADMIN_TOKEN: ${WORKLOAD_ADMIN_TOKEN:?Set WORKLOAD_ADMIN_TOKEN in .env}
+      CPU_LIMIT_CORES: "0.5"
+      MEM_LIMIT_MB: "256"
+    cpus: 0.5
+    mem_limit: 256m
+    pids_limit: 100
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks: [cloudhawk]
+
+  demo-api:
+    build: ./demo-workload
+    container_name: cloudhawk-demo-api
+    restart: unless-stopped
+    labels:
+      cloudhawk.managed: "true"
+    environment:
+      SERVICE_NAME: demo-api
+      ADMIN_TOKEN: ${WORKLOAD_ADMIN_TOKEN:?Set WORKLOAD_ADMIN_TOKEN in .env}
+      CPU_LIMIT_CORES: "0.5"
+      MEM_LIMIT_MB: "256"
+    cpus: 0.5
+    mem_limit: 256m
+    pids_limit: 100
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks: [cloudhawk]
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=2d
+      - --storage.tsdb.path=/prometheus
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on: [demo-workload, demo-api]
+    networks: [cloudhawk]
+
+  # ---- Milestone 8: Grafana (read-only dashboards over Prometheus; provisioned from ./monitoring/grafana) ----
+  grafana:
+    image: grafana/grafana:11.4.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/cloudhawk-overview.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
+    depends_on: [prometheus]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health | grep -q ok"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks: [cloudhawk]
+
+  # ---- recovery agent: the ONLY container that can reach the Docker daemon ----
+  # It accepts one action ("restart_container") for two allowlisted, labelled containers, behind a token.
+  # It publishes no port and is reachable only from the backend on the internal network. See docs/security.md.
+  recovery-agent:
+    build: ./recovery-agent
+    restart: unless-stopped
+    environment:
+      AGENT_TOKEN: ${RECOVERY_AGENT_TOKEN:?Set RECOVERY_AGENT_TOKEN in .env}
+      ALLOWED_TARGETS: cloudhawk-demo-workload,cloudhawk-demo-api
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:9000/healthz')"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    networks: [cloudhawk]
+
   backend:
     build: ./backend
     restart: unless-stopped
     environment:
       APP_ENV: ${APP_ENV:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
+      ENABLE_COLLECTOR: "true"
+      COLLECTION_INTERVAL_SECONDS: ${COLLECTION_INTERVAL_SECONDS:-10}
+      PROMETHEUS_URL: http://prometheus:9090
+      WORKLOAD_ADMIN_TOKEN: ${WORKLOAD_ADMIN_TOKEN:?Set WORKLOAD_ADMIN_TOKEN in .env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cloudhawk}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-cloudhawk}
     depends_on:
       postgres:
         condition: service_healthy
+      prometheus:
+        condition: service_started
+      recovery-agent:
+        condition: service_started
     ports:
-      - "${BACKEND_PORT:-8000}:8000"
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
       interval: 10s
@@ -45,11 +159,13 @@ services:
       backend:
         condition: service_healthy
     ports:
-      - "${FRONTEND_PORT:-3000}:80"
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:80"
     networks: [cloudhawk]
 
 volumes:
   postgres_data:
+  prometheus_data:
+  grafana_data:
 
 networks:
   cloudhawk:

@@ -1,0 +1,17 @@
+# CloudHawk Prometheus config (Milestone 3)
+# Scrapes the demo workloads' /metrics every 5 s. The `service` label is what the CloudHawk
+# collector uses to match a series to a registered service.
+global:
+  scrape_interval: 5s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: cloudhawk-demo
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["demo-workload:8080"]
+        labels:
+          service: demo-workload
+      - targets: ["demo-api:8080"]
+        labels:
+          service: demo-api
